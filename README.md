@@ -11,6 +11,8 @@ This project tests how different RAM limits affect the speed of a local AI model
 - llama.cpp
 - TinyLlama 1.1B (GGUF)
 - Matplotlib
+- Streamlit
+- Plotly
 
 ## Environment Setup
 The tests run on GitHub Actions using Ubuntu 24.04.
@@ -33,6 +35,19 @@ Each memory limit is tested three times using the same prompt and four CPU threa
 
 The workflow automatically runs the model, collects results, creates a CSV file, and generates graphs.
 
+### Live Dashboard Testing
+1. Configure Docker, TinyLlama, llama.cpp, and the required dependencies.
+2. Prepare the reusable Docker runtime image (`llm-runtime:local`) in the terminal.
+3. Launch the Streamlit dashboard.
+4. Select **Live Testing**.
+5. Choose a RAM limit.
+6. Click **Check Docker**.
+7. Click **Run Test**.
+
+The live dashboard displays generation speed, prompt speed, container RAM peak, container swap peak, and total elapsed time.
+
+The reusable Docker image reduces test startup time and prevents repeated dependency installations. Live results are kept separate from the original test results.
+
 ## Memory and Swap Usage
 - At 1 GB, peak RAM usage was about 735 MB with no swap usage.
 - At 512 MB, RAM reached its limit and swap usage was about 287 MB.
@@ -50,7 +65,7 @@ These files are available in the GitHub Actions artifact after each successful r
 ## Team Responsibilities
 - **Brenda:** Environment setup, AI model, Docker, and memory testing.
 - **Cameron:** Python development and interactive demo.
-- **Begeline:** Testing, analysis, and final report.
+- **Begeline:** Testing, analysis, live dashboard improvements, and final report.
 
 ## Test Results and Analysis
 

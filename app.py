@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import shutil
 import time
+import re
+import uuid
 
 st.set_page_config(
     page_title="LLM Memory Pressure Dashboard",
@@ -361,48 +363,80 @@ elif page == "🧪 Test Simulator":
 elif page == "🚀 Live Testing":
 
     st.header("Live Docker Testing")
-
-    st.write(
-        "Run a real experiment using the existing "
-        "project workflow."
-    )
-
-    st.warning(
-        "Live tests need Docker, the model files, "
-        "and the correct llama.cpp command. "
-        "The dashboard will not run a test until "
-        "the project runner is connected."
-    )
-
+    st.write("Run TinyLlama in Docker. Live results are separate from saved benchmarks.")
     x = st.selectbox("RAM Limit for Live Test", order)
-
-    st.write("Docker installed:", "Yes" if shutil.which("docker") else "No")
-
+    limits = {"4 GB": "4g", "2 GB": "2g", "1 GB": "1g", "512 MB": "512m"}
+    ram_limit = limits[x]
+    swap_limit = "1g" if x in ("1 GB", "512 MB") else ram_limit
+    ready = bool(shutil.which("docker"))
+    st.write("Docker installed:", "Yes" if ready else "No")
+    for required in (p / "models/tinyllama.gguf", p / "llama.cpp/build/bin/llama-cli"):
+        if not required.is_file():
+            st.error(f"Missing: {required}")
+            ready = False
     if st.button("▶ Check Docker"):
+        try:
+            check = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=15)
+            if check.returncode == 0:
+                st.success("Docker is ready.")
+            else:
+                st.error(check.stderr)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            st.error(str(e))
 
-        if shutil.which("docker"):
+    if st.button("▶ Run Test", type="primary", disabled=not ready):
+        st.session_state.pop("live_result", None)
+        name = "llm-live-" + uuid.uuid4().hex[:12]
+        script = r'''apt-get update -qq && apt-get install -y -qq libgomp1 || exit 1
+export LD_LIBRARY_PATH=/work/llama.cpp/build/bin:$LD_LIBRARY_PATH
+./llama.cpp/build/bin/llama-cli -m models/tinyllama.gguf -p "Explain artificial intelligence in simple words." -n 100 -t 4 --no-display-prompt -st < /dev/null
+code=$?
+printf '\nRAM peak: '; cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo unavailable
+printf '\nSwap peak: '; cat /sys/fs/cgroup/memory.swap.peak 2>/dev/null || echo unavailable
+exit "$code"
+'''
+        cmd = ["docker", "run", "--rm", "--name", name,
+               f"--memory={ram_limit}", f"--memory-swap={swap_limit}", "--cpus=4",
+               "-v", f"{p.resolve()}:/work:ro", "-w", "/work", "ubuntu:24.04", "bash", "-c", script]
+        try:
+            with st.spinner("Running Docker test (including dependency setup)..."):
+                start = time.monotonic()
+                run = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                elapsed = time.monotonic() - start
+            output = run.stdout + "\n" + run.stderr
+            match = re.search(r"Prompt:\s*([\d.]+)\s*t/s\s*\|\s*Generation:\s*([\d.]+)\s*t/s", output)
+            def peak(label):
+                m = re.search(r"^" + label + r":\s*(\d+)", output, re.MULTILINE)
+                return f"{int(m.group(1)) / 1048576:.1f} MiB" if m else "Unavailable"
+            st.session_state["live_result"] = (x, run.returncode, match.groups() if match else None,
+                                               peak("RAM peak"), peak("Swap peak"), elapsed, output)
+        except subprocess.TimeoutExpired:
             try:
-                z = subprocess.run(
-                    ["docker", "info"],
-                    capture_output=True,
-                    text=True,
-                    timeout=15
-                )
+                subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=15)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            st.error("Test timed out after 5 minutes. Check Docker for any remaining container.")
+        except OSError as e:
+            st.error(str(e))
 
-                if z.returncode == 0:
-                    st.success("Docker is ready.")
-                else:
-                    st.error("Docker is installed but not available.")
-
-            except Exception as e:
-                st.error(str(e))
+    if "live_result" in st.session_state:
+        label, code, speeds, ram_peak, swap_peak, elapsed, output = st.session_state["live_result"]
+        st.subheader(f"Live result: {label}")
+        if code == 0 and speeds:
+            st.success("Live test completed successfully.")
+            c1, c2 = st.columns(2)
+            c1.metric("Prompt Speed", f"{speeds[0]} t/s")
+            c2.metric("Generation Speed", f"{speeds[1]} t/s")
         else:
-            st.error("Docker is not installed in this environment.")
-
-    st.info(
-        "The real Run Test button will be connected "
-        "to the project's existing test script."
-    )
+            st.error(f"Test failed or performance output missing (exit code {code}).")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Container RAM Peak", ram_peak)
+        c2.metric("Container Swap Peak", swap_peak)
+        c3.metric("Total elapsed time", f"{elapsed:.1f} s")
+        st.caption("Container peaks and elapsed time include dependency setup. Live results are not added to results.csv.")
+        with st.expander("Docker output"):
+            st.code(output, language="text")
+        st.download_button("Download live test log", output, file_name="live_test.txt")
 
 elif page == "📁 All Results":
 

@@ -33,15 +33,6 @@ Each memory limit is tested three times using the same prompt and four CPU threa
 
 The workflow automatically runs the model, collects results, creates a CSV file, and generates graphs.
 
-## Test Results
-
-| RAM Limit | Average Generation Speed |
-|---|---|
-| 4 GB | 33.2 tokens/sec |
-| 2 GB | 34.0 tokens/sec |
-| 1 GB | 34.1 tokens/sec |
-| 512 MB | 3.3 tokens/sec |
-
 ## Memory and Swap Usage
 - At 1 GB, peak RAM usage was about 735 MB with no swap usage.
 - At 512 MB, RAM reached its limit and swap usage was about 287 MB.
@@ -86,5 +77,6 @@ When we lowered RAM to 512 MB, the model became about 90% slower. It also starte
 All 12 tests finished successfully, but the results show that having too little RAM can make an AI model run much slower.
 
 ### Conclusion
+The model performed at similar speeds with 4 GB, 2 GB, and 1 GB of RAM. When RAM was reduced to 512 MB, generation speed dropped significantly and swap usage increased.
 
-Our results show that memory limits can affect how fast a local AI model runs. The biggest performance drop happened at 512 MB, where the system had to use swap memory.
+This shows how limited memory can affect local AI model performance.

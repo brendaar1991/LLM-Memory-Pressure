@@ -37,7 +37,7 @@ The workflow automatically runs the model, collects results, creates a CSV file,
 
 ### Live Dashboard Testing
 1. Configure Docker, TinyLlama, llama.cpp, and the required dependencies.
-2. Prepare the reusable Docker runtime image (`llm-runtime:local`) in the terminal.
+2. Prepare the reusable Docker runtime image using the Dockerfile.
 3. Launch the Streamlit dashboard.
 4. Select **Live Testing**.
 5. Choose a RAM limit.

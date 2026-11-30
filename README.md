@@ -47,11 +47,6 @@ Memory and swap measurements were collected for the 1 GB and 512 MB tests.
 
 These files are available in the GitHub Actions artifact after each successful run.
 
-## Conclusion
-The model performed at similar speeds with 4 GB, 2 GB, and 1 GB of RAM. When RAM was reduced to 512 MB, generation speed dropped significantly and swap usage increased.
-
-This shows how limited memory can affect local AI model performance.
-
 ## Team Responsibilities
 - **Brenda:** Environment setup, AI model, Docker, and memory testing.
 - **Cameron:** Python development and interactive demo.

@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -11,7 +10,6 @@ import uuid
 
 st.set_page_config(
     page_title="LLM Memory Pressure Dashboard",
-    page_icon="🧠",
     layout="wide"
 )
 
@@ -19,7 +17,7 @@ p = Path(__file__).parent
 f = p / "results.csv"
 g = p / "graphs"
 
-st.title("🧠 LLM Memory Pressure Dashboard")
+st.title("LLM Memory Pressure Dashboard")
 st.caption("TinyLlama 1.1B | llama.cpp | Docker Memory Testing")
 
 if not f.exists():
@@ -46,13 +44,13 @@ order = ["4 GB", "2 GB", "1 GB", "512 MB"]
 page = st.sidebar.radio(
     "Navigation",
     [
-        "🏠 Overview",
-        "📊 Performance",
-        "🧠 Memory Usage",
-        "🔍 Compare Tests",
-        "🧪 Test Simulator",
-        "🚀 Live Testing",
-        "📁 All Results"
+        "Overview",
+        "Performance",
+        "Memory Usage",
+        "Compare Tests",
+        "Test Simulator",
+        "Live Testing",
+        "All Results"
     ]
 )
 
@@ -114,7 +112,7 @@ avg["RAM_Label"] = pd.Categorical(
 
 avg = avg.sort_values("RAM_Label")
 
-if page == "🏠 Overview":
+if page == "Overview":
 
     st.header("Project Overview")
 
@@ -160,7 +158,7 @@ if page == "🏠 Overview":
         "dropped significantly and the system used swap memory."
     )
 
-elif page == "📊 Performance":
+elif page == "Performance":
 
     st.header("Performance Analysis")
 
@@ -221,7 +219,7 @@ elif page == "📊 Performance":
         use_container_width=True
     )
 
-elif page == "🧠 Memory Usage":
+elif page == "Memory Usage":
 
     st.header("Memory and Swap Usage")
 
@@ -272,7 +270,7 @@ elif page == "🧠 Memory Usage":
             z.set_index("RAM_Label")
         )
 
-elif page == "🔍 Compare Tests":
+elif page == "Compare Tests":
 
     st.header("Compare RAM Configurations")
 
@@ -316,7 +314,7 @@ elif page == "🔍 Compare Tests":
         z.set_index("RAM")
     )
 
-elif page == "🧪 Test Simulator":
+elif page == "Test Simulator":
 
     st.header("Interactive Performance Simulator")
 
@@ -334,7 +332,7 @@ elif page == "🧪 Test Simulator":
 
     y = df[df["RAM_GB"] == x]
 
-    if st.button("▶ Simulate Test", type="primary"):
+    if st.button("Simulate Test", type="primary"):
 
         bar = st.progress(0, text="Loading saved measurements...")
 
@@ -360,7 +358,7 @@ elif page == "🧪 Test Simulator":
                 "and used swap memory."
             )
 
-elif page == "🚀 Live Testing":
+elif page == "Live Testing":
 
     st.header("Live Docker Testing")
     st.write("Run TinyLlama in Docker. Live results are separate from saved benchmarks.")
@@ -374,7 +372,7 @@ elif page == "🚀 Live Testing":
         if not required.is_file():
             st.error(f"Missing: {required}")
             ready = False
-    if st.button("▶ Check Docker"):
+    if st.button("Check Docker"):
         try:
             check = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=15)
             if check.returncode == 0:
@@ -384,7 +382,7 @@ elif page == "🚀 Live Testing":
         except (OSError, subprocess.TimeoutExpired) as e:
             st.error(str(e))
 
-    if st.button("▶ Run Test", type="primary", disabled=not ready):
+    if st.button("Run Test", type="primary", disabled=not ready):
         st.session_state.pop("live_result", None)
         name = "llm-live-" + uuid.uuid4().hex[:12]
         script = r'''
@@ -438,7 +436,7 @@ exit "$code"
             st.code(output, language="text")
         st.download_button("Download live test log", output, file_name="live_test.txt")
 
-elif page == "📁 All Results":
+elif page == "All Results":
 
     st.header("All Experiment Results")
 
@@ -457,7 +455,7 @@ elif page == "📁 All Results":
     )
 
     st.download_button(
-        "⬇ Download Filtered Results",
+        "Download Filtered Results",
         data=y.to_csv(index=False),
         file_name="filtered_results.csv",
         mime="text/csv"
@@ -478,7 +476,7 @@ elif page == "📁 All Results":
             st.image(str(x), use_container_width=True)
 
             st.download_button(
-                "⬇ Download Graph",
+                "Download Graph",
                 data=x.read_bytes(),
                 file_name=x.name,
                 mime="image/png"
